@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block nav %}<a href="/human">{{ t("human.heading") }}</a>{% endblock %}
+{% block content %}
+<h1>{{ t("human.review") }}</h1>
+<p>{{ t("human.review_explain") }}</p>
+{% if left %}<p class="warn">{{ t("human.left").format(count=left | length) }} <a href="/human/{{ session.session }}/{{ left[0] }}">{{ t("human.go_left") }}</a></p>{% endif %}
+<table>
+  <tr><th>{{ t("human.number") }}</th><th>{{ t("human.task") }}</th><th>{{ t("human.state") }}</th><th></th></tr>
+  {% for r in rows %}
+  <tr>
+    <td>{{ r.number }}</td><td>{% if r.task %}{{ t("human.task." ~ r.task) }}{% endif %}</td>
+    <td>{% if r.answer is none %}<span class="warn">{{ t("human.state.none") }}</span>{% elif r.answer.abstain %}{{ t("human.abstain") }}{% else %}{{ t("human.state.done") }}{% endif %}</td>
+    <td><a href="/human/{{ session.session }}/{{ r.number }}">{{ t("human.open") }}</a></td>
+  </tr>
+  {% endfor %}
+</table>
+<form method="post" action="/human/{{ session.session }}/finish">
+  <p class="warn">{{ t("human.finish_note") }}</p>
+  {% if left %}<p><label><input type="checkbox" name="confirm" value="1" required> {{ t("human.finish_confirm").format(count=left | length) }}</label></p>{% endif %}
+  <p><button type="submit">{{ t("human.finish") }}</button></p>
+</form>
+{% endblock %}

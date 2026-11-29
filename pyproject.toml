@@ -1,0 +1,49 @@
+[project]
+name = "customsbench"
+version = "0.1.0"
+description = "CustomsBench: 通関AIの公開ベンチマーク（研究用）"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "anthropic>=2.12.0",
+    "fastapi>=0.165.0",
+    "jinja2>=3.1.6",
+    "jsonschema>=4.26.0",
+    "pdfplumber>=0.11.11",
+    "playwright>=1.65.2",
+    "pydantic>=2.14",
+    "uvicorn>=0.54.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["customsbench"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["data", "heldout"]
+
+[tool.ruff.lint]
+preview = true
+explicit-preview-rules = true
+# PLW1514：open() などで文字コードの指定を忘れたら知らせる（PC の既定が CP932 のため）
+select = ["E", "F", "W", "I", "B", "UP", "PLW1514"]
+
+[tool.ruff.lint.per-file-ignores]
+# 書類の英文の型を並べたファイル。文を途中で切ると読みにくいので、行の長さだけ問わない
+"customsbench/t2.py" = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28.1",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]

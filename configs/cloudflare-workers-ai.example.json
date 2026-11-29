@@ -1,0 +1,12 @@
+{
+ "name": "cloudflare-workers-ai-example",
+ "provider": "cloudflare_workers_ai",
+ "model": "（使うモデルの名前に書き換える。例 @cf/ で始まる名前）",
+ "temperature": 0,
+ "max_tokens": 2048,
+ "expected_output_tokens": 300,
+ "api_key_env": "CLOUDFLARE_API_TOKEN",
+ "account_id_env": "CLOUDFLARE_ACCOUNT_ID",
+ "price_usd_per_mtok": {"input": "0", "output": "0", "source": "未確認（Workers AI の料金はモデルごと。料金表で確かめて書き換える）"},
+ "note": "見本。窓口は https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1/chat/completions（Cloudflare の説明ページで確認、2026-11-23）。返事にトークン数（usage）が付くかは未確認で、付かなければ文字数から見積もる"
+}

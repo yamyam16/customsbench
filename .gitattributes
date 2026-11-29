@@ -1,0 +1,8 @@
+# 改行は LF にそろえる（この PC の git は core.autocrlf=true のため、ここで上書きする）
+* text=auto eol=lf
+
+# 文字ではないファイル
+*.pdf binary
+*.png binary
+*.jpg binary
+*.sqlite3 binary

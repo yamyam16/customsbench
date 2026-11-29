@@ -1,0 +1,12 @@
+{
+ "name": "openai-compatible-example",
+ "provider": "openai_compatible",
+ "model": "（使うモデルの名前に書き換える）",
+ "base_url": "https://example.invalid/v1",
+ "temperature": 0,
+ "max_tokens": 2048,
+ "expected_output_tokens": 300,
+ "api_key_env": "OPENAI_COMPATIBLE_API_KEY",
+ "price_usd_per_mtok": {"input": "0", "output": "0", "source": "未確認（使う提供元の料金表で確かめて書き換える）"},
+ "note": "見本。base_url・model・料金を、使う提供元の資料で確かめて書き換える（料金が 0 のままだと費用が数えられない）"
+}

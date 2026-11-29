@@ -1,0 +1,40 @@
+# 秘密（.env.example だけは入れる）
+.env
+.env.*
+!.env.example
+
+# 実データ（このプロジェクトでは使わない）
+data/private/
+
+# 非公開の試験用セット
+heldout/
+
+# 取得した原文（再配布しない）
+data/raw/
+
+# T2 の書類の PDF（作るたびに作成日時が入るので入れない。make-t2-pdf で作り直せる）
+data/candidates/t2_docs/
+
+# T2 のスキャン版の画像（候補）。make-t2-scan で作る。開発用の写しは bench/ に入る
+data/candidates/t2_scans/
+
+# 人が解いた記録（個人の答え。公開しない）
+data/human/
+
+# 実行時のデータベースと記録
+data/db/
+*.sqlite3
+logs/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Claude Code の個人用の設定
+.claude/settings.local.json
+
+# 試験用の控え（USB などに写してから消してよい。公開しない）
+backups/

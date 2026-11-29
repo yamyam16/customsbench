@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ t("home.heading") }}</h1>
+<p>{{ t("home.total") }}：<strong>{{ total }}</strong></p>
+{% for title, counts in tables %}
+<h2>{{ title }}</h2>
+<table>
+  <tr><th>{{ t("col.key") }}</th><th>{{ t("col.count") }}</th></tr>
+  {% for key, n in counts %}<tr><td>{{ key }}</td><td>{{ n }}</td></tr>{% endfor %}
+</table>
+{% endfor %}
+{% endblock %}

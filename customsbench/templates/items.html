@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ t("items.heading") }}</h1>
+<form method="get" action="/items">
+  <label>{{ t("col.status") }}
+    <select name="status">
+      <option value="">{{ t("items.all") }}</option>
+      {% for s in ["candidate", "accepted", "excluded"] %}
+      <option value="{{ s }}" {% if filters.status == s %}selected{% endif %}>{{ t("status." ~ s) }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>{{ t("col.jurisdiction") }}
+    <select name="jurisdiction">
+      <option value="">{{ t("items.all") }}</option>
+      {% for j in ["JP", "US"] %}
+      <option value="{{ j }}" {% if filters.jurisdiction == j %}selected{% endif %}>{{ j }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>{{ t("col.validity") }}
+    <select name="validity">
+      <option value="">{{ t("items.all") }}</option>
+      {% for v in ["active", "expired", "revoked", "outdated"] %}
+      <option value="{{ v }}" {% if filters.validity == v %}selected{% endif %}>{{ t("validity." ~ v) }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>{{ t("items.query") }} <input type="text" name="q" value="{{ filters.q }}"></label>
+  <button type="submit">{{ t("items.filter") }}</button>
+</form>
+<p>{{ t("items.count") }}：<strong>{{ count }}</strong></p>
+{% if truncated %}<p class="warn">{{ t("items.truncated") }}</p>{% endif %}
+<table>
+  <tr>
+    <th>{{ t("col.id") }}</th><th>{{ t("col.jurisdiction") }}</th><th>{{ t("col.item_name") }}</th>
+    <th>{{ t("col.answer") }}</th><th>{{ t("col.origin") }}</th><th>{{ t("col.status") }}</th>
+    <th>{{ t("col.validity") }}</th>
+  </tr>
+  {% for row in rows %}{% include "_row.html" %}{% endfor %}
+</table>
+{% endblock %}

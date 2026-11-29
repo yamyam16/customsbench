@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ t("app.title") }}</title>
+<style>
+  body { font-family: system-ui, "Yu Gothic UI", Meiryo, sans-serif; margin: 0; color: #1f2328; background: #ffffff; }
+  header { background: #f6f8fa; border-bottom: 1px solid #d0d7de; padding: 12px 16px; }
+  nav { margin: 8px 0; }
+  nav a { margin-right: 16px; }
+  main { padding: 16px; max-width: 1100px; }
+  .notice { background: #fff8c5; border: 1px solid #d4a72c; padding: 6px 10px; margin: 6px 0; }
+  .warn { color: #9a6700; }
+  table { border-collapse: collapse; width: 100%; margin-bottom: 16px; }
+  th, td { border: 1px solid #d0d7de; padding: 4px 8px; text-align: left; vertical-align: top; }
+  th { background: #f6f8fa; white-space: nowrap; }
+  .badge { display: inline-block; padding: 0 6px; border-radius: 8px; border: 1px solid #d0d7de; white-space: nowrap; }
+  .official { background: #dafbe1; } .rule { background: #ddf4ff; } .ai { background: #ffebe9; } .human { background: #f6f8fa; }
+  .muted { color: #57606a; }
+  .code { font-family: Consolas, monospace; }
+  .passage { line-height: 1.8; }
+  .choice { margin: 4px 0; }
+  .buttons button { font-size: 1rem; padding: 6px 14px; margin-right: 12px; }
+  input, select { font-size: 1rem; padding: 4px; }
+</style>
+</head>
+<body>
+<header>
+  <strong>{{ t("app.title") }}</strong>
+  <nav>
+    {% block nav %}<a href="/">{{ t("nav.home") }}</a>
+    <a href="/items">{{ t("nav.items") }}</a>
+    <a href="/spot-check">{{ t("nav.spot_check") }}</a>
+    <a href="/human">{{ t("nav.human") }}</a>{% endblock %}
+  </nav>
+  {% for line in notices %}<div class="notice">{{ line }}</div>{% endfor %}
+</header>
+<main>
+{% block content %}{% endblock %}
+</main>
+</body>
+</html>

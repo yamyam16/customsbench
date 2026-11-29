@@ -1,0 +1,49 @@
+name: 成績の申し込み / Score request
+description: 試験用の問題でAIの設定を測ってほしいときに使います / Ask the maintainers to evaluate an AI setting on the private test set
+title: "[申し込み / Request] "
+labels: ["submission"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        決まりは `docs/SUBMISSIONS.md` にあります。申し込みは受け付けますが、実行するかどうかと時期は保守者が決めます。費用は保守者の月の上限の範囲で、申し込みの順に行います。手元でしか動かない設定（公開の取得口がないもの）と、自己申告の点は載せません。
+
+        The policy is in `docs/SUBMISSIONS.md` (Japanese). Requests are welcome; the maintainers decide whether and when to run them, within a monthly budget and in order of arrival. Settings without a public API and self-reported scores are not listed.
+
+        **鍵（API キー）や個人の情報は書かないでください。 / Do not include API keys or personal information.**
+  - type: input
+    id: model
+    attributes:
+      label: 提供元とモデルの名前 / Provider and model name
+      placeholder: "example-provider / example-model-1"
+    validations:
+      required: true
+  - type: input
+    id: api
+    attributes:
+      label: 公開の取得口（API）の説明の URL / URL of the public API documentation
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: 設定（configs/ と同じ形。鍵は書かない） / Setting in the same format as configs/ (no keys)
+      description: 提供元、モデルの名前、取得口、単価、パラメータ / provider, model, endpoint, price, parameters
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: 補足（問題文の型を変えたい場合は、その内容） / Notes (describe any change to the prompt template)
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 確認 / Confirmation
+      options:
+        - label: docs/SUBMISSIONS.md を読んだ / I have read docs/SUBMISSIONS.md
+          required: true
+        - label: 鍵や個人の情報を書いていない / This request contains no API keys or personal information
+          required: true
+        - label: 成績を特定の会社の製品の推奨や批判に使わない / I will not use the scores to endorse or criticise a company's product
+          required: true

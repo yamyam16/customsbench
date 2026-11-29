@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ t("human.heading") }}</h1>
+<p>{{ t("human.explain") }}</p>
+{% if error %}<p class="warn" role="alert">{{ error }}</p>{% endif %}
+<h2>{{ t("human.rules") }}</h2>
+<ul>
+  <li>{{ t("human.rule_time") }}</li>
+  <li>{{ t("human.rule_materials") }}</li>
+  <li>{{ t("human.rule_abstain") }}</li>
+  <li>{{ t("human.rule_seen") }}</li>
+  <li>{{ t("human.rule_private") }}</li>
+</ul>
+{% if not numbers %}
+<p class="warn">{{ t("human.no_sets") }}</p>
+{% else %}
+<h2>{{ t("human.new") }}</h2>
+<form method="post" action="/human/start">
+  <p><label>{{ t("human.participant") }}
+    <select name="participant">{% for p in participants %}<option>{{ p }}</option>{% endfor %}</select></label>
+    <span class="muted">{{ t("human.participant_note") }}</span></p>
+  <p><label>{{ t("human.background") }}
+    <select name="background">{% for b in backgrounds %}<option value="{{ b }}">{{ t("human.background." ~ b) }}</option>{% endfor %}</select></label></p>
+  <p><label>{{ t("human.condition") }}
+    <select name="condition">{% for c in conditions %}<option value="{{ c }}">{{ t("human.condition." ~ c) }}</option>{% endfor %}</select></label></p>
+  <p><label>{{ t("human.set") }}
+    <select name="set">{% for n in numbers %}<option value="{{ n }}">{{ n }}</option>{% endfor %}</select></label>
+    <span class="muted">{{ t("human.set_note") }}</span></p>
+  <p><button type="submit">{{ t("human.start") }}</button></p>
+</form>
+{% endif %}
+<h2>{{ t("human.sessions") }}</h2>
+{% if not sessions %}<p>{{ t("human.no_sessions") }}</p>{% else %}
+<table>
+  <tr><th>{{ t("human.participant") }}</th><th>{{ t("human.set") }}</th><th>{{ t("human.condition") }}</th><th>{{ t("human.started") }}</th><th>{{ t("human.progress_col") }}</th><th></th></tr>
+  {% for s in sessions %}
+  <tr>
+    <td>{{ s.participant }}</td><td>{{ s.set }}</td><td>{{ t("human.condition." ~ s.condition) }}</td>
+    <td>{{ s.started_at.replace("T", " ") }}</td><td>{{ s.rows | length }}／{{ s.ids | length }}</td>
+    <td>{% if s.finished_at %}<a href="/human/{{ s.session }}/result">{{ t("human.see_result") }}</a>{% else %}<a href="/human/{{ s.session }}">{{ t("human.resume") }}</a>{% endif %}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% endif %}
+{% endblock %}

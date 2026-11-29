@@ -1,0 +1,8 @@
+{
+ "name": "mock",
+ "provider": "mock",
+ "model": "mock-1",
+ "max_tokens": 1024,
+ "expected_output_tokens": 50,
+ "note": "仕組みの確認用（既定）。AI ではなく、問題ごとに決まった割合で正解・誤り・分からない・形の違う返事・読めない返事を返す。鍵も通信も費用も要らない"
+}

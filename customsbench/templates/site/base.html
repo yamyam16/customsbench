@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}CustomsBench{% endblock %}</title>
+<style>
+:root { --bg: #fbfaf7; --fg: #1f2328; --muted: #5b6168; --line: #d8d4cc; --card: #ffffff;
+        --accent: #2f5d8a; --warn-bg: #fff6e0; --warn-line: #e3c27a; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #16181b; --fg: #e6e3dd; --muted: #a8a49c; --line: #3a3d42; --card: #1e2125;
+          --accent: #8db8e3; --warn-bg: #2d2615; --warn-line: #7a6430; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg);
+       font: 15px/1.7 "Yu Gothic UI", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; }
+main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
+nav { display: flex; gap: 16px; margin-bottom: 8px; }
+a { color: var(--accent); }
+h1 { font-size: 1.6rem; margin: 8px 0 12px; }
+h2 { font-size: 1.2rem; margin: 32px 0 8px; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+.notice { background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 8px;
+          padding: 10px 14px; margin: 12px 0 20px; }
+.notice p { margin: 2px 0; }
+.muted { color: var(--muted); font-size: 0.9rem; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; background: var(--card); min-width: 100%; }
+th, td { border: 1px solid var(--line); padding: 6px 8px; vertical-align: top; text-align: left; }
+th { font-weight: 600; white-space: nowrap; }
+td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.name { min-width: 16em; }
+.label { font-weight: 600; white-space: nowrap; }
+.small { font-size: 0.82rem; color: var(--muted); display: block; }
+ul { padding-left: 1.3em; }
+</style>
+</head>
+<body>
+<main>
+<nav><a href="index.html">成績表</a><a href="datacard.html">データカード</a></nav>
+<div class="notice">{% for line in notices %}<p>{{ line }}</p>{% endfor %}</div>
+{% block content %}{% endblock %}
+<p class="muted">作成日：{{ generated }}　／　CustomsBench maintainers</p>
+</main>
+</body>
+</html>

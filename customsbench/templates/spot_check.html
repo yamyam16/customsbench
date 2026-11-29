@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ t("spot.heading") }}</h1>
+<p>{{ t("spot.explain") }}</p>
+<p><a href="/spot-check?seed={{ next_seed }}">{{ t("spot.again") }}</a> <span class="muted">（seed: {{ seed }}）</span></p>
+{% if not rows %}<p class="warn">{{ t("spot.none") }}</p>{% endif %}
+<table>
+  <tr>
+    <th>{{ t("col.id") }}</th><th>{{ t("col.jurisdiction") }}</th><th>{{ t("col.item_name") }}</th>
+    <th>{{ t("col.answer") }}</th><th>{{ t("col.source") }}</th><th>{{ t("col.check") }}</th>
+  </tr>
+  {% for row in rows %}
+  <tr>
+    <td class="code"><a href="/items/{{ row.id }}">{{ row.id }}</a></td>
+    <td>{{ row.input.jurisdiction }}</td>
+    <td>{{ row.input.item_name }}</td>
+    <td class="code">{{ row.answer.national_code or t("value.unverified") }}</td>
+    <td><a href="{{ row.sources[0].url }}" target="_blank" rel="noopener noreferrer">{{ row.sources[0].source_id or row.sources[0].url }}</a></td>
+    <td>□</td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}
