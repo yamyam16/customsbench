@@ -41,7 +41,7 @@ INCLUDE = [
     "docs/SCORING.md", "docs/HELDOUT.md", "docs/SOURCES.md", "docs/PRIOR_ART.md", "docs/EVAL.md",
     "docs/SUBMISSIONS.md", "docs/HUMAN.md", "LICENSE", "LICENSE-DATA.md", "CHANGELOG.md",
     "pyproject.toml", "uv.lock", ".gitignore", ".gitattributes", ".python-version",
-    ".github/ISSUE_TEMPLATE/*.yml",
+    ".github/ISSUE_TEMPLATE/*.yml", ".github/workflows/*.yml",
 ]
 SKIP_PARTS = {"__pycache__", ".pytest_cache", ".ruff_cache"}
 # Stop フック（.claude/）は公開しないので、そのテストも外す

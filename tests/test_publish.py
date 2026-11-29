@@ -102,7 +102,7 @@ def test_export_makes_a_new_history_without_remote(tmp_path):
 def test_issue_templates_are_published_and_warn_against_keys_and_documents():
     from customsbench import ROOT
 
-    files = [f for f in public_files(ROOT) if f.startswith(".github/")]
+    files = [f for f in public_files(ROOT) if f.startswith(".github/ISSUE_TEMPLATE/")]
     assert sorted(files) == [".github/ISSUE_TEMPLATE/config.yml",
                              ".github/ISSUE_TEMPLATE/correction.yml",
                              ".github/ISSUE_TEMPLATE/submission.yml"]
@@ -197,3 +197,17 @@ def test_update_refuses_when_unsafe(tmp_path):
     export(no_origin, _project(tmp_path / "project2")[0])
     with pytest.raises(PublishError, match="送り先"):
         update_public(no_origin, root)
+
+
+def test_the_check_workflow_is_published_pinned_and_read_only():
+    import re
+
+    from customsbench import ROOT
+
+    assert ".github/workflows/check.yml" in public_files(ROOT)
+    text = (ROOT / ".github" / "workflows" / "check.yml").read_text(encoding="utf-8")
+    uses = re.findall(r"uses: ([\w./-]+)@(\S+)", text)
+    assert uses and all(re.fullmatch(r"[0-9a-f]{40}", ref) for _, ref in uses)  # 番号で固定
+    assert "permissions:\n  contents: read\n" in text and "persist-credentials: false" in text
+    assert "secrets." not in text and "uv sync --locked" in text
+    assert "scripts/check.py" in text and "\t" not in text  # YAML の字下げはタブにしない
