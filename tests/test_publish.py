@@ -114,3 +114,86 @@ def test_issue_templates_are_published_and_warn_against_keys_and_documents():
     submission = (ROOT / ".github" / "ISSUE_TEMPLATE" / "submission.yml").read_text(
         encoding="utf-8")
     assert "鍵" in submission and "docs/SUBMISSIONS.md" in submission
+
+
+def _git_out(folder, *args):
+    return subprocess.run(["git", "-C", str(folder), *args], capture_output=True, text=True,
+                          encoding="utf-8", check=True).stdout.strip()
+
+
+def _published(tmp_path):
+    """書き出して、手元の空の送り先（bare）に送った状態を作る（通信しない）。"""
+    root, items = _project(tmp_path / "project")
+    (root / ".gitignore").write_text(".venv/\n", encoding="utf-8")  # 手元だけのものは無視する
+    repo = tmp_path / "public"
+    export(repo, root)
+    remote = tmp_path / "remote.git"
+    subprocess.run(["git", "init", "--quiet", "--bare", "--initial-branch=main", str(remote)],
+                   check=True)
+    _git_out(repo, "remote", "add", "origin", str(remote))
+    _git_out(repo, "push", "--quiet", "origin", "main")
+    _git_out(repo, "fetch", "--quiet", "origin")
+    return root, items, repo, remote
+
+
+def test_update_adds_one_commit_and_keeps_the_published_history(tmp_path):
+    from customsbench.publish import update_public
+
+    root, items, repo, _ = _published(tmp_path)
+    first = _git_out(repo, "rev-parse", "HEAD")
+    (repo / ".venv").mkdir()
+    (repo / ".venv" / "keep.txt").write_text("手元だけ\n", encoding="utf-8")  # 無視されるもの
+    (root / "bench" / "t3.jsonl").write_text(
+        json.dumps(items[0], ensure_ascii=False) + "\n", encoding="utf-8")  # 変えた
+    (root / "samples").mkdir()
+    (root / "samples" / "new.jsonl").write_text("{}\n", encoding="utf-8")  # 足した
+    (root / "pyproject.toml").unlink()  # 消した
+    result = update_public(repo, root)
+    # 開発用の問題が2問から1問になったので、README の問題の数も変わる
+    assert (result["added"], result["modified"], result["deleted"]) == (
+        ["samples/new.jsonl"],
+        ["README.en.md", "README.md", "README.zh.md", "bench/t3.jsonl"], ["pyproject.toml"])
+    assert result["unpushed"] == 1 and result["commit"]
+    log = _git_out(repo, "log", "--format=%H|%an <%ae>|%ci|%s").splitlines()
+    assert len(log) == 2 and log[1].split("|")[0] == first  # 前の記録はそのまま
+    _, who, when, title = log[0].split("|")
+    assert who == "CustomsBench maintainers <maintainers@customsbench.invalid>"
+    assert when.endswith(" +0000") and "足した 1、変えた 4、消した 1" in title
+    assert not (repo / "pyproject.toml").exists() and (repo / ".venv" / "keep.txt").exists()
+    assert _git_out(repo, "status", "--porcelain") == ""
+    again = update_public(repo, root)
+    assert again["commit"] is None and again["unpushed"] == 1  # 変わらなければ記録を作らない
+
+
+def test_update_refuses_when_unsafe(tmp_path):
+    from customsbench.publish import update_public
+
+    root, items, repo, remote = _published(tmp_path)
+    with pytest.raises(PublishError, match="作業フォルダ"):
+        update_public(root, root)
+    (repo / "stray.txt").write_text("書きかけ\n", encoding="utf-8")
+    with pytest.raises(PublishError, match="書きかけ"):
+        update_public(repo, root)
+    (repo / "stray.txt").unlink()
+    # GitHub 側にだけある記録（ウェブの画面で直した場合など）があれば、取り込むまで止める
+    other = tmp_path / "other"
+    subprocess.run(["git", "clone", "--quiet", str(remote), str(other)], check=True)
+    (other / "LICENSE").write_text("web edit\n", encoding="utf-8")
+    _git_out(other, "-c", "user.name=x", "-c", "user.email=x@example.invalid", "commit",
+             "--quiet", "-am", "web edit")
+    _git_out(other, "push", "--quiet", "origin", "main")
+    with pytest.raises(PublishError, match="GitHub 側にだけある記録が 1件"):
+        update_public(repo, root)
+    _git_out(repo, "merge", "--quiet", "--ff-only", "origin/main")  # 依頼者が取り込んだ後
+    # 公開前の検査で見つかれば、写しを変えない
+    held = (root / "heldout" / "t3.jsonl").read_text(encoding="utf-8")
+    (root / "bench" / "t3.jsonl").write_text(held, encoding="utf-8")
+    before = _git_out(repo, "rev-parse", "HEAD")
+    with pytest.raises(PublishError, match="公開前の検査"):
+        update_public(repo, root)
+    assert _git_out(repo, "rev-parse", "HEAD") == before
+    assert _git_out(repo, "status", "--porcelain") == ""  # 写しは変えていない
+    no_origin = tmp_path / "no-origin"
+    export(no_origin, _project(tmp_path / "project2")[0])
+    with pytest.raises(PublishError, match="送り先"):
+        update_public(no_origin, root)

@@ -17,6 +17,7 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -254,10 +255,17 @@ def rewrite_for_public(out: Path) -> list[str]:
     return changed
 
 
-def _git(out: Path, *args: str, env: dict[str, str] | None = None) -> str:
+def _git(out: Path, *args: str, env: dict[str, str] | None = None,
+         check: bool = True) -> str:
+    """git を呼ぶ。check が False なら、失敗しても止めずに空の文字を返す。"""
     result = subprocess.run(["git", "-C", str(out), *args], capture_output=True, text=True,
-                            encoding="utf-8", check=True,
+                            encoding="utf-8", check=False,
                             env=None if env is None else os.environ | env)
+    if result.returncode != 0:
+        if not check:
+            return ""
+        detail = result.stderr.strip()[:300]
+        raise PublishError(f"git {' '.join(args[:3])} が失敗しました：{detail}")
     return result.stdout.strip()
 
 
@@ -266,15 +274,21 @@ def utc_stamp(now: datetime | None = None) -> str:
     return (now or datetime.now(UTC)).astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%S+0000")
 
 
-def export(out: Path, root: Path = ROOT) -> dict[str, Any]:
-    """検査が0件なら、空のフォルダ out に公開するファイルを写し、新しい履歴の git を作る。"""
+CO_AUTHOR = "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n"
+
+
+def _checked_files(root: Path) -> tuple[list[str], dict[str, str]]:
+    """公開するファイルと README。公開前の検査が0件でなければ止める。"""
     files = public_files(root)
     readmes = render_readmes(root)
     findings = precheck(root, files, readmes)
     if findings:
         raise PublishError(f"公開前の検査で {len(findings)}件 見つかったので、書き出しません")
-    if out.exists() and any(out.iterdir()):
-        raise PublishError(f"書き出し先が空ではありません：{out}（上書きはしません）")
+    return files, readmes
+
+
+def _stage(out: Path, root: Path, files: list[str], readmes: dict[str, str]) -> None:
+    """公開するファイルを out に写す（公開用の書き換えと、3つの言語の README を含む）。"""
     for rel in files:
         target = out / rel
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -282,16 +296,99 @@ def export(out: Path, root: Path = ROOT) -> dict[str, Any]:
     rewrite_for_public(out)
     for name, text in readmes.items():
         (out / name).write_text(text, encoding="utf-8", newline="\n")
+
+
+def _commit(out: Path, message: str) -> None:
+    """架空の作者の名前で、世界標準時の日時で記録する（手元の設定に左右されない）。"""
+    stamp = utc_stamp()
+    _git(out, "-c", f"user.name={AUTHOR[0]}", "-c", f"user.email={AUTHOR[1]}",
+         "-c", "core.autocrlf=false", "commit", "--quiet", "-m", message,
+         env={"GIT_AUTHOR_DATE": stamp, "GIT_COMMITTER_DATE": stamp})
+
+
+def export(out: Path, root: Path = ROOT) -> dict[str, Any]:
+    """検査が0件なら、空のフォルダ out に公開するファイルを写し、新しい履歴の git を作る。"""
+    files, readmes = _checked_files(root)
+    if out.exists() and any(out.iterdir()):
+        raise PublishError(f"書き出し先が空ではありません：{out}（上書きはしません）")
+    _stage(out, root, files, readmes)
     _git(out, "init", "--quiet", "--initial-branch=main")
     _git(out, "config", "user.name", AUTHOR[0])
     _git(out, "config", "user.email", AUTHOR[1])
     _git(out, "config", "core.autocrlf", "false")
     _git(out, "add", "--all")
-    message = (f"CustomsBench {DATASET_VERSION}：開発用の問題と道具の公開用の版\n\n"
-               "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n")
-    stamp = utc_stamp()
-    _git(out, "commit", "--quiet", "-m", message,
-         env={"GIT_AUTHOR_DATE": stamp, "GIT_COMMITTER_DATE": stamp})
+    _commit(out, f"CustomsBench {DATASET_VERSION}：開発用の問題と道具の公開用の版\n\n{CO_AUTHOR}")
     return {"files": len(files) + len(readmes), "version": DATASET_VERSION,
             "commit": _git(out, "rev-parse", "--short", "HEAD"),
             "remotes": _git(out, "remote", "-v")}
+
+
+def _ahead_behind(repo: Path) -> tuple[int, int]:
+    """（まだ送っていない記録の数, GitHub 側にだけある記録の数）。"""
+    if not _git(repo, "rev-parse", "--verify", "--quiet", "refs/remotes/origin/main",
+                check=False):
+        return int(_git(repo, "rev-list", "--count", "HEAD")), 0
+    ahead, behind = _git(repo, "rev-list", "--left-right", "--count",
+                         "HEAD...origin/main").split()
+    return int(ahead), int(behind)
+
+
+def update_public(repo: Path, root: Path = ROOT, fetch: bool = True) -> dict[str, Any]:
+    """公開用リポジトリの手元の写しを、いまの公開するファイルに合わせ、変わった所を1つの記録にする。
+
+    公開した履歴は書き換えない（前の記録はそのまま残る）。
+    送る（push）のは別で、依頼者の指示があるときだけ。
+    止める場合：作業フォルダそのもの、git の写しでない、main でない、送り先（origin）がない、
+    書きかけの変更がある、GitHub 側にだけある記録がある（先に取り込む）、公開前の検査が0件でない。
+    """
+    repo, root = repo.resolve(), root.resolve()
+    if repo == root or root in repo.parents or repo in root.parents:
+        raise PublishError("作業フォルダの中や外側ではなく、"
+                           "公開用リポジトリの写しを指定してください")
+    if (repo / "heldout").exists() or (repo / "CLAUDE.md").exists():
+        raise PublishError("試験用の問題か作業用の文書があるフォルダには書きません")
+    if not (repo / ".git").exists():
+        raise PublishError(f"git の写しではありません：{repo}")
+    if _git(repo, "symbolic-ref", "--short", "HEAD") != "main":
+        raise PublishError("main の枝で行ってください")
+    if not _git(repo, "remote", "get-url", "origin", check=False):
+        raise PublishError("送り先（origin）が設定されていません")
+    if _git(repo, "status", "--porcelain"):
+        raise PublishError("写しに書きかけの変更があります（先に片づけてください）")
+    if fetch:
+        _git(repo, "fetch", "--quiet", "origin")  # 読むだけ（送らない）
+    _, behind = _ahead_behind(repo)
+    if behind:
+        raise PublishError(f"GitHub 側にだけある記録が {behind}件 あります。"
+                           "先にそれを取り込んでください（ウェブの画面で直した場合など。"
+                           "こちらで書き換えはしません）")
+    files, readmes = _checked_files(root)
+    with tempfile.TemporaryDirectory() as temp:
+        staged_dir = Path(temp)
+        _stage(staged_dir, root, files, readmes)
+        staged = {p.relative_to(staged_dir).as_posix() for p in staged_dir.rglob("*")
+                  if p.is_file()}
+        tracked = set(_git(repo, "-c", "core.quotepath=false", "ls-files").splitlines())
+        gone = sorted(tracked - staged)
+        for start in range(0, len(gone), 100):  # 公開しなくなったファイルを消す（記録には残る）
+            _git(repo, "rm", "--quiet", "--", *gone[start : start + 100])
+        for rel in sorted(staged):
+            target = repo / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(staged_dir / rel, target)
+    _git(repo, "-c", "core.autocrlf=false", "add", "--all")
+    changes = _git(repo, "-c", "core.quotepath=false", "diff", "--cached", "--name-status")
+    kinds: dict[str, list[str]] = {"A": [], "M": [], "D": []}
+    for line in changes.splitlines():
+        status, path = line.split("\t", 1)
+        kinds.setdefault(status[0], []).append(path)
+    result: dict[str, Any] = {"added": kinds["A"], "modified": kinds["M"],
+                              "deleted": kinds["D"], "version": DATASET_VERSION, "commit": None}
+    if changes:
+        counts = (f"足した {len(kinds['A'])}、変えた {len(kinds['M'])}、"
+                  f"消した {len(kinds['D'])}")
+        title = f"CustomsBench {DATASET_VERSION}：公開用の版を更新（{counts}）"
+        _commit(repo, f"{title}\n\n{CO_AUTHOR}")
+        result["commit"] = _git(repo, "rev-parse", "--short", "HEAD")
+    result["unpushed"] = _ahead_behind(repo)[0]
+    return result
