@@ -27,7 +27,7 @@
 |---|---|---|
 {{ counts_table }}
 
-作り方、出典、限界は `site/datacard.html`（データカード）、点は `site/index.html`（成績表）にあります。
+作り方、出典、限界は `site/datacard.html`（データカード）、点は `site/index.html`（成績表）にあります。ウェブのページ {{ site_url }} でも見られます。
 
 ## 使い方
 

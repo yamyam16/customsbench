@@ -5,7 +5,7 @@ import subprocess
 
 import pytest
 
-from customsbench import CANARY, DATASET_VERSION
+from customsbench import CANARY, DATASET_VERSION, PUBLIC_SITE_URL
 from customsbench.publish import (
     PublishError,
     export,
@@ -88,6 +88,7 @@ def test_export_makes_a_new_history_without_remote(tmp_path):
         text = (out / name).read_text(encoding="utf-8")
         # 版・問題の数・汚染対策の印が入り、埋めていない欄は残らない
         assert "{{" not in text and DATASET_VERSION in text and CANARY in text
+        assert PUBLIC_SITE_URL in text  # 成績表のページの場所
         assert "| T3-ja | 2 | 2 |" in text
     log = subprocess.run(["git", "-C", str(out), "log", "--format=%an <%ae>|%cn <%ce>|%ai|%ci"],
                          capture_output=True, text=True, check=True).stdout.strip()
@@ -199,15 +200,25 @@ def test_update_refuses_when_unsafe(tmp_path):
         update_public(no_origin, root)
 
 
-def test_the_check_workflow_is_published_pinned_and_read_only():
+def test_workflows_are_published_pinned_and_read_only_by_default():
     import re
 
     from customsbench import ROOT
 
-    assert ".github/workflows/check.yml" in public_files(ROOT)
-    text = (ROOT / ".github" / "workflows" / "check.yml").read_text(encoding="utf-8")
-    uses = re.findall(r"uses: ([\w./-]+)@(\S+)", text)
-    assert uses and all(re.fullmatch(r"[0-9a-f]{40}", ref) for _, ref in uses)  # 番号で固定
-    assert "permissions:\n  contents: read\n" in text and "persist-credentials: false" in text
-    assert "secrets." not in text and "uv sync --locked" in text
-    assert "scripts/check.py" in text and "\t" not in text  # YAML の字下げはタブにしない
+    names = sorted(p.name for p in (ROOT / ".github" / "workflows").glob("*.yml"))
+    assert names == ["check.yml", "pages.yml"]
+    for name in names:
+        assert f".github/workflows/{name}" in public_files(ROOT)
+        text = (ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8")
+        uses = re.findall(r"uses: ([\w./-]+)@(\S+)", text)
+        assert uses and all(re.fullmatch(r"[0-9a-f]{40}", ref) for _, ref in uses)  # 番号で固定
+        assert "\npermissions:\n  contents: read\n" in text  # 全体は読むだけ
+        assert "persist-credentials: false" in text and "secrets." not in text
+        assert "\t" not in text  # YAML の字下げはタブにしない
+    check = (ROOT / ".github" / "workflows" / "check.yml").read_text(encoding="utf-8")
+    assert "uv sync --locked" in check and "scripts/check.py" in check
+    assert "pages: write" not in check
+    pages = (ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8")
+    # 出すのは site/ だけ。書き込みの権限は、ページに出す仕事だけに付ける
+    assert "path: site\n" in pages and pages.count("pages: write") == 1
+    assert pages.index("pages: write") > pages.index("\n  deploy:\n")

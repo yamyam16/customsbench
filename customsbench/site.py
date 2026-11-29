@@ -23,7 +23,7 @@ from typing import Any
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
-from . import CANARY, DATASET_VERSION, ROOT
+from . import CANARY, DATASET_VERSION, PUBLIC_REPO_URL, ROOT
 from .fingerprints import group_fingerprints
 from .i18n import notices
 from .scoring import SCORERS, fmt, group_of
@@ -349,7 +349,7 @@ def build(root: Path = ROOT, out: Path = SITE_DIR, today: date | None = None) ->
     runs, baselines = load_runs(root, items), load_baselines(root)
     common = {"notices": notices(), "generated": (today or date.today()).isoformat(),
               "groups": shown_groups(items, runs + baselines), "canary": CANARY,
-              "dataset_version": DATASET_VERSION}
+              "dataset_version": DATASET_VERSION, "repo_url": PUBLIC_REPO_URL}
     pages = {
         "index.html": {
             "runs": mark_counts(runs, items),
